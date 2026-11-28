@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101b2b">
+<title>BizoraCity — Город возможностей</title>
+<style>
+:root{--bg:#101b2b;--panel:#17263a;--panel2:#20334c;--gold:#ffd166;--mint:#65e6b2;--text:#f4f7fb;--muted:#a9b8ca}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;background:#8fc77c}
+#top{position:fixed;top:env(safe-area-inset-top,8px);left:10px;right:10px;display:flex;gap:7px;align-items:stretch;z-index:5;pointer-events:none}
+.stat{background:#101b2bdf;border:1px solid #ffffff20;border-radius:13px;padding:7px 10px;min-width:0;box-shadow:0 4px 14px #0003}
+.stat b{display:block;font-size:15px;white-space:nowrap}.stat small{display:block;color:var(--muted);font-size:10px}
+#money{color:var(--gold)}#day{color:var(--mint)}
+#top .spacer{flex:1}
+#menuBtn{pointer-events:auto;border:0;border-radius:13px;background:#ffd166;color:#17263a;font-size:20px;font-weight:900;width:43px}
+#bottom{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:end;z-index:6;pointer-events:none}
+#stick{width:126px;height:126px;border-radius:50%;background:#10203388;border:2px solid #ffffff50;position:relative;pointer-events:auto;touch-action:none;box-shadow:0 5px 20px #0003}
+#knob{position:absolute;width:52px;height:52px;left:35px;top:35px;border-radius:50%;background:#ffffffbb;border:2px solid white;box-shadow:0 3px 8px #0005}
+#actions{display:grid;grid-template-columns:repeat(2,66px);gap:8px;pointer-events:auto}
+.act{height:58px;border:1px solid #ffffff55;border-radius:17px;background:#102033d9;color:white;font-weight:800;font-size:12px;box-shadow:0 4px 12px #0004}
+.act.primary{background:#ffd166;color:#17263a;border:0}.act:active{transform:scale(.96)}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:155px;background:#102033dd;border:1px solid #ffffff30;padding:8px 13px;border-radius:12px;font-size:12px;z-index:4;white-space:nowrap;max-width:90vw;text-align:center}
+#toast{position:fixed;top:85px;left:50%;transform:translateX(-50%);background:#102033ed;padding:10px 15px;border-radius:12px;z-index:20;display:none;font-size:13px}
+#panel{position:fixed;inset:0;background:#07111dcc;z-index:15;display:none;align-items:center;justify-content:center;padding:18px}
+.sheet{width:min(560px,100%);max-height:86vh;overflow:auto;background:linear-gradient(160deg,#203650,#142338);border:1px solid #ffffff25;border-radius:22px;padding:18px;box-shadow:0 20px 70px #0009}
+.sheetHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sheet h2{margin:0;font-size:21px}.close{border:0;background:#ffffff18;color:white;border-radius:10px;width:36px;height:36px;font-size:20px}
+.tabs{display:flex;gap:6px;overflow:auto;margin:12px 0}.tab{border:1px solid #ffffff22;background:#ffffff0b;color:#dce7f3;border-radius:10px;padding:9px 12px;white-space:nowrap}.tab.active{background:var(--gold);color:#18263a;font-weight:800}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{background:#ffffff0b;border:1px solid #ffffff1b;border-radius:15px;padding:12px;min-width:0}.card .emoji{font-size:27px}.card h3{margin:5px 0;font-size:14px}.card p{margin:4px 0;color:var(--muted);font-size:11px;line-height:1.4}.card button,.wide{width:100%;margin-top:8px;border:0;border-radius:10px;padding:10px;background:var(--mint);color:#102033;font-weight:900}.card button:disabled{background:#536477;color:#c5cfda}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #ffffff13;font-size:13px}.row span:last-child{color:var(--gold);font-weight:800}
+.progress{height:8px;background:#ffffff18;border-radius:20px;overflow:hidden;margin-top:7px}.progress i{display:block;height:100%;background:var(--mint)}
+#mini{position:fixed;right:12px;bottom:158px;width:96px;height:96px;border:2px solid #ffffff70;border-radius:13px;background:#13243caa;z-index:3;overflow:hidden}
+#mini canvas{width:100%;height:100%}
+@media(min-width:800px){#bottom{max-width:700px;left:50%;transform:translateX(-50%)}#hint{bottom:155px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="top">
+ <div class="stat"><small>КАПИТАЛ</small><b id="money">$1 200</b></div>
+ <div class="stat"><small>ДЕНЬ</small><b id="day">1</b></div>
+ <div class="stat"><small>РЕПУТАЦИЯ</small><b id="rep">⭐ 10</b></div>
+ <div class="spacer"></div><button id="menuBtn">☰</button>
+</div>
+<div id="mini"><canvas id="mapmini" width="160" height="160"></canvas></div>
+<div id="hint">Подойди к зданию и нажми «Действие»</div>
+<div id="toast"></div>
+<div id="bottom">
+ <div id="stick"><div id="knob"></div></div>
+ <div id="actions">
+  <button class="act primary" id="actionBtn">ДЕЙСТВИЕ</button>
+  <button class="act" id="nextBtn">НОВЫЙ<br>ДЕНЬ</button>
+  <button class="act" id="questBtn">ЗАДАНИЯ</button>
+  <button class="act" id="bagBtn">БИЗНЕСЫ</button>
+ </div>
+</div>
+<div id="panel"><div class="sheet"><div class="sheetHead"><h2 id="panelTitle">Город</h2><button class="close" id="close">×</button></div><div id="panelBody"></div></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),mini=document.getElementById('mapmini').getContext('2d');
+let W=0,H=0,dpr=1;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const world={w:2600,h:1900};
+const player={x:390,y:470,r:15,speed:210,dir:0};
+let money=1200,day=1,rep=10,shopLevel=1,open=true,staff=0,stock=40,experience=0;
+let businesses=[
+ {id:'kiosk',name:'Мини-маркет',emoji:'🏪',x:440,y:460,cost:0,level:1,owned:true,profit:170,desc:'Небольшой магазин у жилого квартала.'},
+ {id:'cafe',name:'Кофейня',emoji:'☕',x:930,y:370,cost:900,level:0,owned:false,profit:260,desc:'Кофе, выпечка и постоянные посетители.'},
+ {id:'fashion',name:'Магазин одежды',emoji:'👕',x:1570,y:500,cost:1800,level:0,owned:false,profit:390,desc:'Городской магазин одежды.'},
+ {id:'market',name:'Супермаркет',emoji:'🛒',x:2050,y:990,cost:3200,level:0,owned:false,profit:620,desc:'Большой магазин для всего района.'},
+ {id:'factory',name:'Фабрика',emoji:'🏭',x:520,y:1450,cost:5000,level:0,owned:false,profit:900,desc:'Производство товаров для своих магазинов.'},
+ {id:'restaurant',name:'Ресторан',emoji:'🍽️',x:1830,y:1500,cost:4200,level:0,owned:false,profit:760,desc:'Популярное место для жителей города.'}
+];
+const blocks=[
+ [100,90,330,210,'#d7b78d'],[600,90,210,210,'#c7d7e5'],[1050,100,290,190,'#e3c18d'],[1460,80,330,240,'#c4c6df'],[1920,90,390,230,'#d7b78d'],
+ [100,760,270,240,'#c4d6c3'],[580,740,260,220,'#e2c6a0'],[1050,740,300,230,'#b8cbdc'],[1550,760,250,230,'#dfb8a9'],[2040,730,360,260,'#c7d7e5'],
+ [100,1180,300,250,'#d7b78d'],[950,1190,290,250,'#e3c18d'],[1430,1190,280,230,'#c4c6df'],[2040,1320,340,270,'#d7b78d']
+];
+const roads=[{x:0,y:570,w:2600,h:130},{x:0,y:1040,w:2600,h:120},{x:780,y:0,w:120,h:1900},{x:1370,y:0,w:120,h:1900},{x:1900,y:0,w:120,h:1900}];
+const trees=[];for(let i=0;i<95;i++)trees.push({x:80+(i*193)%2440,y:60+(i*317)%1770,r:9+(i%5)*2});
+const customers=[];for(let i=0;i<18;i++)customers.push({x:250+(i*137)%2100,y:250+(i*191)%1450,a:Math.random()*6.28,s:15+Math.random()*18});
+let camera={x:0,y:0},joystick={x:0,y:0,active:false,pointer:null};
+const $=id=>document.getElementById(id);
+function fmt(n){return '$'+Math.floor(n).toLocaleString('ru-RU')}
+function ui(){$('money').textContent=fmt(money);$('day').textContent=day;$('rep').textContent='⭐ '+rep;$('hint').textContent=nearby()?'Рядом: '+nearby().name+' · нажми «Действие»':'Исследуй город и открывай новые районы';}
+function nearby(){let found=null,dist=99999;for(const b of businesses){let d=Math.hypot(player.x-b.x,player.y-b.y);if(d<115&&d<dist){found=b;dist=d}}return found}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',1900)}
+function roundRect(c,x,y,w,h,r,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.stroke()}}
+function drawBuilding(b){ctx.save();ctx.translate(b.x-camera.x,b.y-camera.y);ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(8,28,66,23,0,0,7);ctx.fill();ctx.fillStyle='#526277';ctx.fillRect(-57,-38,114,70);ctx.fillStyle=b.owned?'#f1d49b':'#9eacbc';ctx.fillRect(-62,-48,124,18);ctx.fillStyle='#d9e8ef';ctx.fillRect(-43,-20,25,24);ctx.fillRect(18,-20,25,24);ctx.fillStyle='#795b43';ctx.fillRect(-10,-5,20,37);ctx.fillStyle='#23364c';ctx.fillRect(-60,32,120,5);ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#102033';ctx.fillText(b.name,0,-59);ctx.font='23px system-ui';ctx.fillText(b.emoji,0,-15);if(b.owned){roundRect(ctx,-27,43,54,18,8,'#143c32');ctx.fillStyle='#b9ffda';ctx.font='bold 10px system-ui';ctx.fillText('УР. '+b.level,0,56)}else{roundRect(ctx,-31,43,62,18,8,'#23364c');ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.fillText(fmt(b.cost),0,56)}ctx.restore()}
+function render(){
+ ctx.clearRect(0,0,W,H);camera.x=Math.max(0,Math.min(world.w-W,player.x-W/2));camera.y=Math.max(0,Math.min(world.h-H,player.y-H/2));
+ ctx.fillStyle='#9acb82';ctx.fillRect(0,0,W,H);
+ // park patches
+ for(let i=0;i<7;i++){ctx.fillStyle='#8cc178';ctx.beginPath();ctx.ellipse(240+i*370-camera.x,330+(i%3)*510-camera.y,160,100,0,0,7);ctx.fill()}
+ // roads
+ for(const r of roads){ctx.fillStyle='#65717b';ctx.fillRect(r.x-camera.x,r.y-camera.y,r.w,r.h);ctx.fillStyle='#d9d3a5';if(r.h>r.w){for(let y=r.y+12;y<r.y+r.h;y+=38)ctx.fillRect(r.x-camera.x+r.w/2-3,y-camera.y,6,18)}else{for(let x=r.x+12;x<r.x+r.w;x+=38)ctx.fillRect(x-camera.x,y=r.y-camera.y+r.h/2-3,18,6)}}
+ // blocks
+ for(const b of blocks){ctx.fillStyle='#0002';ctx.fillRect(b[0]-camera.x+7,b[1]-camera.y+9,b[2],b[3]);ctx.fillStyle=b[4];ctx.fillRect(b[0]-camera.x,b[1]-camera.y,b[2],b[3]);ctx.fillStyle='#ffffff38';for(let x=15;x<b[2]-10;x+=38)for(let y=15;y<b[3]-10;y+=38)ctx.fillRect(b[0]-camera.x+x,b[1]-camera.y+y,17,14)}
+ for(const t of trees){ctx.fillStyle='#5d9a51';ctx.beginPath();ctx.arc(t.x-camera.x,t.y-camera.y,t.r+4,0,7);ctx.fill();ctx.fillStyle='#31764c';ctx.beginPath();ctx.arc(t.x-camera.x-2,t.y-camera.y-3,t.r,0,7);ctx.fill()}
+ // people
+ for(const p of customers){p.a+=.006;p.x+=Math.cos(p.a)*.22;p.y+=Math.sin(p.a)*.22;ctx.fillStyle='#243b5a';ctx.beginPath();ctx.arc(p.x-camera.x,p.y-camera.y,6,0,7);ctx.fill();ctx.fillStyle='#f0c6a0';ctx.beginPath();ctx.arc(p.x-camera.x,p.y-camera.y-7,4,0,7);ctx.fill()}
+ businesses.forEach(drawBuilding);
+ // player
+ const px=player.x-camera.x,py=player.y-camera.y;
+ ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(px,py+18,15,7,0,0,7);ctx.fill();
+ ctx.fillStyle='#f4c7a1';ctx.beginPath();ctx.arc(px,py-7,9,0,7);ctx.fill();
+ ctx.fillStyle='#3167b5';ctx.beginPath();ctx.roundRect(px-10,py+1,20,22,7);ctx.fill();
+ ctx.fillStyle='#f4f7fb';ctx.fillRect(px-7,py+20,5,8);ctx.fillRect(px+3,py+20,5,8);
+ // interaction ring
+ const n=nearby();if(n){ctx.strokeStyle='#ffe08a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x-camera.x,n.y-camera.y,82,0,7);ctx.stroke()}
+ drawMini();requestAnimationFrame(render)
+}
+function drawMini(){mini.clearRect(0,0,160,160);mini.fillStyle='#9acb82';mini.fillRect(0,0,160,160);mini.fillStyle='#65717b';mini.fillRect(0,43,160,11);mini.fillRect(46,0,9,160);mini.fillRect(118,0,8,160);for(const b of businesses){mini.fillStyle=b.owned?'#ffd166':'#9aa9b8';mini.fillRect(b.x/world.w*160-3,b.y/world.h*160-3,7,7)}mini.fillStyle='#fff';mini.beginPath();mini.arc(player.x/world.w*160,player.y/world.h*160,4,0,7);mini.fill()}
+function move(dt){let x=joystick.x,y=joystick.y;if(Math.abs(x)+Math.abs(y)>.08){let len=Math.hypot(x,y)||1;player.x+=x/len*player.speed*dt;player.y+=y/len*player.speed*dt;player.dir=Math.atan2(y,x)}player.x=Math.max(25,Math.min(world.w-25,player.x));player.y=Math.max(25,Math.min(world.h-25,player.y))}
+let last=performance.now();function loop(t){let dt=Math.min(.04,(t-last)/1000);last=t;move(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);render();
+const stick=$('stick'),knob=$('knob');
+function stickMove(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=39,l=Math.hypot(dx,dy);if(l>max){dx=dx/l*max;dy=dy/l*max}joystick.x=dx/max;joystick.y=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('pointerdown',e=>{joystick.active=true;joystick.pointer=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e)});
+stick.addEventListener('pointermove',e=>{if(joystick.active&&e.pointerId===joystick.pointer)stickMove(e)});
+function release(){joystick.active=false;joystick.x=joystick.y=0;knob.style.transform='translate(0,0)'}stick.addEventListener('pointerup',release);stick.addEventListener('pointercancel',release);
+function openPanel(title,body){$('panelTitle').textContent=title;$('panelBody').innerHTML=body;$('panel').style.display='flex'}
+function closePanel(){$('panel').style.display='none'}$('close').onclick=closePanel;$('panel').addEventListener('click',e=>{if(e.target===$('panel'))closePanel()});
+function act(){let b=nearby();if(!b){toast('Подойди ближе к зданию');return}if(!b.owned){openPanel(b.name,`<p>${b.desc}</p><div class="row"><span>Стоимость покупки</span><span>${fmt(b.cost)}</span></div><div class="row"><span>Ожидаемая прибыль за день</span><span>${fmt(b.profit)}</span></div><button class="wide" id="buy">Купить бизнес</button>`);$('buy').onclick=()=>{if(money<b.cost){toast('Не хватает денег');return}money-=b.cost;b.owned=true;b.level=1;rep+=2;closePanel();ui();toast('Новый бизнес открыт!')};return}
+ openPanel(b.name,`<p>${b.desc}</p><div class="row"><span>Уровень</span><span>${b.level}</span></div><div class="row"><span>Прибыль в день</span><span>${fmt(b.profit*b.level)}</span></div><div class="row"><span>Состояние</span><span>${b.id==='kiosk'?(open?'Открыт':'Закрыт'):'Работает'}</span></div><button class="wide" id="upgrade">Улучшить · ${fmt(500*b.level)}</button>${b.id==='kiosk'?'<button class="wide" id="toggle" style="background:#ffd166">Переключить открытие</button>':''}`);
+ $('upgrade').onclick=()=>{let cost=500*b.level;if(money<cost){toast('Не хватает денег');return}money-=cost;b.level++;if(b.id==='kiosk')shopLevel=b.level;closePanel();ui();toast('Бизнес улучшен!')};
+ if($('toggle'))$('toggle').onclick=()=>{open=!open;closePanel();ui();toast(open?'Магазин открыт':'Магазин закрыт')};
+}
+$('actionBtn').onclick=act;
+$('nextBtn').onclick=()=>{day++;let income=0;for(const b of businesses)if(b.owned){let mult=b.id==='kiosk'&&!open?0:1;income+=Math.round(b.profit*b.level*mult*(.8+Math.random()*.5))}let costs=staff*45+Math.max(20,businesses.filter(b=>b.owned).length*18);let net=income-costs;money+=net;experience+=1;if(net>0)rep=Math.min(100,rep+1);else rep=Math.max(0,rep-1);stock=Math.max(0,stock-3);if(stock<10&&businesses[0].owned)toast('Запасы заканчиваются — пополни склад!');ui();toast(`День ${day}: выручка ${fmt(income)}, расходы ${fmt(costs)}`)};
+$('menuBtn').onclick=()=>menu('Город');
+$('bagBtn').onclick=()=>menu('Бизнесы');
+$('questBtn').onclick=()=>menu('Задания');
+function menu(tab){let tabs=['Город','Бизнесы','Персонал','Задания','Статистика'];let html=`<div class="tabs">${tabs.map(t=>`<button class="tab ${t===tab?'active':''}" data-tab="${t}">${t}</button>`).join('')}</div><div id="tabContent"></div>`;openPanel('Управление городом',html);document.querySelectorAll('[data-tab]').forEach(x=>x.onclick=()=>menu(x.dataset.tab));let c=$('tabContent');
+ if(tab==='Город')c.innerHTML=`<div class="cards"><div class="card"><div class="emoji">🏙️</div><h3>Город растёт</h3><p>Исследуй районы, открывай новые предприятия и развивай свою сеть.</p></div><div class="card"><div class="emoji">📦</div><h3>Запасы товара</h3><p>На складе: ${stock} ед.</p><button id="restock">Пополнить · $120</button></div></div><div class="row"><span>Капитал</span><span>${fmt(money)}</span></div><div class="row"><span>День</span><span>${day}</span></div><div class="row"><span>Репутация</span><span>${rep}/100</span></div><button class="wide" id="save">Сохранить прогресс</button>`;
+ if(tab==='Бизнесы')c.innerHTML=`<div class="cards">${businesses.map(b=>`<div class="card"><div class="emoji">${b.emoji}</div><h3>${b.name}</h3><p>${b.owned?'Уровень '+b.level+' · прибыль '+fmt(b.profit*b.level)+'/день':'Можно открыть за '+fmt(b.cost)}</p><button data-biz="${b.id}">${b.owned?'Управлять':'Подробнее'}</button></div>`).join('')}</div>`;
+ if(tab==='Персонал')c.innerHTML=`<div class="card"><div class="emoji">🧑‍💼</div><h3>Сотрудники: ${staff}</h3><p>Каждый сотрудник помогает обслуживать больше клиентов. Зарплата — $45 за день.</p><button id="hire">Нанять сотрудника · $250</button></div><div class="row"><span>Расходы на зарплату в день</span><span>${fmt(staff*45)}</span></div>`;
+ if(tab==='Задания')c.innerHTML=`<div class="card"><h3>🎯 Первые шаги</h3><p>Открой 2 бизнеса</p><div class="progress"><i style="width:${Math.min(100,businesses.filter(b=>b.owned).length/2*100)}%"></i></div></div><div class="card" style="margin-top:9px"><h3>💰 Капиталист</h3><p>Накопи $5 000 · сейчас ${fmt(money)}</p><div class="progress"><i style="width:${Math.min(100,money/5000*100)}%"></i></div></div><div class="card" style="margin-top:9px"><h3>⭐ Хорошая репутация</h3><p>Достигни 25 очков репутации · сейчас ${rep}</p><div class="progress"><i style="width:${Math.min(100,rep/25*100)}%"></i></div></div>`;
+ if(tab==='Статистика')c.innerHTML=`<div class="row"><span>Дней в бизнесе</span><span>${day}</span></div><div class="row"><span>Открытых предприятий</span><span>${businesses.filter(b=>b.owned).length}</span></div><div class="row"><span>Сотрудники</span><span>${staff}</span></div><div class="row"><span>Репутация</span><span>${rep}/100</span></div><div class="row"><span>Опыт предпринимателя</span><span>${experience} XP</span></div>`;
+ if($('restock'))$('restock').onclick=()=>{if(money<120){toast('Не хватает денег');return}money-=120;stock+=35;ui();menu('Город');toast('Запасы пополнены')};
+ if($('save'))$('save').onclick=save;
+ if($('hire'))$('hire').onclick=()=>{if(money<250){toast('Не хватает денег');return}money-=250;staff++;ui();menu('Персонал');toast('Сотрудник нанят')};
+ document.querySelectorAll('[data-biz]').forEach(x=>x.onclick=()=>{let b=businesses.find(z=>z.id===x.dataset.biz);closePanel();let d=Math.hypot(player.x-b.x,player.y-b.y);if(d>115){player.x=b.x-95;player.y=b.y+45;toast('Переместились к '+b.name)}act()});
+}
+function save(){let data={money,day,rep,shopLevel,open,staff,stock,experience,businesses:businesses.map(b=>({id:b.id,owned:b.owned,level:b.level}))};localStorage.setItem('bizoracity-save',JSON.stringify(data));toast('Прогресс сохранён на этом устройстве')}
+function load(){try{let d=JSON.parse(localStorage.getItem('bizoracity-save'));if(!d)return;money=d.money;day=d.day;rep=d.rep;shopLevel=d.shopLevel;open=d.open;staff=d.staff;stock=d.stock;experience=d.experience;for(let b of businesses){let q=d.businesses.find(x=>x.id===b.id);if(q){b.owned=q.owned;b.level=q.level}}}catch(e){}ui()}
+load();ui();
+})();
+</script>
+</body></html>
