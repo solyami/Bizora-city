@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>CITY BOSS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Arial;background:#132331;color:#eaf2f7}
+header{padding:14px 16px;background:#1c3445;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:22px;margin:0;color:#7ee0b6}#stats{display:flex;gap:10px;flex-wrap:wrap;font-weight:700}
+main{max-width:980px;margin:auto;padding:12px;display:grid;grid-template-columns:1fr;gap:12px}
+#scene{position:relative;min-height:360px;height:55vh;max-height:520px;overflow:hidden;border-radius:16px;background:linear-gradient(#3f7955 0 46%,#59636b 46% 75%,#3f7955 75%);border:2px solid #28465a}
+.building{position:absolute;border:4px solid #43505b;border-radius:8px;box-shadow:0 6px 0 #273845;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;color:#fff;text-shadow:0 2px 3px #0005;padding:6px}
+#shop{left:8%;bottom:8%;width:40%;height:34%;background:#c78d55}#bakery{left:8%;top:7%;width:27%;height:30%;background:#d7a875}#office{right:8%;top:7%;width:27%;height:30%;background:#7e9eb9}
+.window{background:#9cd8e4;border:3px solid #465966;width:30%;height:38%;margin:4px}
+#player{position:absolute;left:55%;top:58%;width:25px;height:35px;background:#f4d16a;border-radius:12px 12px 7px 7px;border:2px solid #3d4652;transform:translate(-50%,-50%);z-index:5}
+#player:before{content:"";position:absolute;top:-9px;left:5px;width:13px;height:13px;border-radius:50%;background:#f0d7b8;border:1px solid #344}
+#street{position:absolute;top:43%;height:34%;width:100%;background:#545c65;border-top:7px solid #b4b8bc;border-bottom:7px solid #b4b8bc}
+#lane{position:absolute;top:59%;width:100%;border-top:4px dashed #e6d58a}
+.panel{background:#1c3445;border-radius:16px;padding:14px;display:grid;gap:10px}
+button{border:0;border-radius:12px;padding:13px 10px;font-size:16px;font-weight:750;background:#69d7ad;color:#12302a;cursor:pointer;touch-action:manipulation}
+button.secondary{background:#314b5d;color:#eef6fa}button:active{transform:scale(.98)}
+#log{font-size:14px;color:#c9d8e1;min-height:48px}
+.controls{display:grid;grid-template-columns:repeat(3,64px);justify-content:center;gap:8px}
+.controls button{padding:15px 0;font-size:20px}
+.controls button.blank{visibility:hidden}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+small{color:#a8c0ce}
+</style></head>
+<body><header><h1>🏙️ CITY BOSS</h1><div id="stats"><span>💰 $<span id="cash">1000</span></span><span>📅 День <span id="day">1</span></span><span>🏪 Ур. <span id="level">1</span></span></div></header>
+<main><div id="scene"><div id="street"></div><div id="lane"></div><div class="building" id="bakery">ПЕКАРНЯ<div class="window"></div></div><div class="building" id="office">ОФИС<div class="window"></div></div><div class="building" id="shop">ТВОЙ МАГАЗИН</div><div id="player"></div></div>
+<div class="panel"><div><b>Твоя цель:</b> развить маленький магазин в большую компанию.</div><div id="log">Добро пожаловать! Передвигайся кнопками. Подойди к магазину и нажми «Работать».</div>
+<div class="controls"><button class="blank">·</button><button data-move="up">▲</button><button class="blank">·</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div>
+<div class="actions"><button id="work">🏪 Работать</button><button id="next">🌙 Следующий день</button><button class="secondary" id="upgrade">⬆️ Улучшить ($500)</button><button class="secondary" id="save">💾 Сохранить</button></div><small>На компьютере также можно ходить стрелками или WASD.</small></div></main>
+<script>
+let cash=1000,day=1,level=1,open=false,x=55,y=58,logs=[];const player=document.getElementById('player');
+function ui(){document.getElementById('cash').textContent=cash;document.getElementById('day').textContent=day;document.getElementById('level').textContent=level;player.style.left=x+'%';player.style.top=y+'%'}
+function log(s){logs.unshift(s);logs=logs.slice(0,3);document.getElementById('log').innerHTML=logs.join('<br>')}
+function move(d){let step=4;if(d==='up')y-=step;if(d==='down')y+=step;if(d==='left')x-=step;if(d==='right')x+=step;x=Math.max(3,Math.min(96,x));y=Math.max(4,Math.min(95,y));ui()}
+document.querySelectorAll('[data-move]').forEach(b=>{let d=b.dataset.move;b.addEventListener('click',()=>move(d));b.addEventListener('touchstart',e=>{e.preventDefault();move(d)},{passive:false})});
+document.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowup','w'].includes(k))move('up');if(['arrowdown','s'].includes(k))move('down');if(['arrowleft','a'].includes(k))move('left');if(['arrowright','d'].includes(k))move('right')});
+document.getElementById('work').onclick=()=>{if(x>30&&x<70&&y>65){open=!open;log(open?'Магазин открыт! В следующий день будут продажи.':'Ты закрыл магазин.')}else log('Подойди к магазину в нижней части карты!')};
+document.getElementById('next').onclick=()=>{day++;if(open){let sales=(180+Math.floor(Math.random()*241))*level,expenses=90*level,profit=sales-expenses;cash+=profit;log(`День ${day}: продажи $${sales}, расходы $${expenses}, прибыль $${profit}.`)}else log(`День ${day}: магазин закрыт, продаж нет.`);ui()};
+document.getElementById('upgrade').onclick=()=>{if(cash>=500){cash-=500;level++;log('Магазин улучшен! Теперь уровень '+level+'.')}else log('Не хватает денег на улучшение ($500).');ui()};
+document.getElementById('save').onclick=()=>{try{localStorage.setItem('cityboss',JSON.stringify({cash,day,level,x,y,open}));log('Прогресс сохранён на этом устройстве.')}catch(e){log('Не удалось сохранить в этом браузере.')}};
+try{let s=JSON.parse(localStorage.getItem('cityboss')||'null');if(s){cash=s.cash;day=s.day;level=s.level;x=s.x;y=s.y;open=s.open;log('Сохранённый прогресс загружен.')}}catch(e){}
+ui();
+</script></body></html>
